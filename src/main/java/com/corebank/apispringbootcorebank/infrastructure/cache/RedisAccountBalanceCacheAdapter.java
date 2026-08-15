@@ -64,7 +64,6 @@ public class RedisAccountBalanceCacheAdapter
             }
 
             BigDecimal balance = new BigDecimal(cachedBalance);
-
             balanceMetrics.recordCacheHit();
 
             LOGGER.debug(
@@ -84,10 +83,10 @@ public class RedisAccountBalanceCacheAdapter
             );
 
             evict(accountId);
-
             return Optional.empty();
         } catch (DataAccessException exception) {
             balanceMetrics.recordCacheError();
+            balanceMetrics.recordCacheFallback();
 
             LOGGER.warn(
                     "Unable to read account balance from Redis. " +
@@ -122,6 +121,8 @@ public class RedisAccountBalanceCacheAdapter
                     accountBalanceTtl
             );
         } catch (DataAccessException exception) {
+            balanceMetrics.recordCacheError();
+
             LOGGER.warn(
                     "Unable to save account balance in Redis. " +
                             "The request will continue normally. accountId={}",
@@ -145,6 +146,8 @@ public class RedisAccountBalanceCacheAdapter
                     deleted
             );
         } catch (DataAccessException exception) {
+            balanceMetrics.recordCacheError();
+
             LOGGER.warn(
                     "Unable to evict account balance from Redis. accountId={}",
                     accountId,
