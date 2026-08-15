@@ -28,6 +28,8 @@ spring:
     locations: classpath:db/migration
 
 application:
+  environment: ${APP_ENVIRONMENT:local}
+
   cache:
     account-balance-ttl: 5s
 
@@ -41,8 +43,27 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,metrics
+        include: health,info,metrics,prometheus
 
   endpoint:
     health:
       show-details: always
+
+      probes:
+        enabled: true
+
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      environment: ${application.environment}
+
+    distribution:
+      percentiles-histogram:
+        corebank.redis.latency: true
+        corebank.database.latency: true
+        http.server.requests: true
+
+  prometheus:
+    metrics:
+      export:
+        enabled: true

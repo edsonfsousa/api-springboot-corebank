@@ -14,6 +14,9 @@ public class BalanceMetrics {
     public static final String CACHE_ERROR_METRIC =
             "corebank.cache.error";
 
+    public static final String CACHE_FALLBACK_METRIC =
+            "corebank.cache.fallback";
+
     public static final String CACHE_INVALID_VALUE_METRIC =
             "corebank.cache.invalid.value";
 
@@ -32,6 +35,7 @@ public class BalanceMetrics {
     private final Counter cacheHitCounter;
     private final Counter cacheMissCounter;
     private final Counter cacheErrorCounter;
+    private final Counter cacheFallbackCounter;
     private final Counter invalidCacheValueCounter;
     private final Counter databaseQueryCounter;
     private final Timer redisLatencyTimer;
@@ -54,6 +58,16 @@ public class BalanceMetrics {
                 .builder(CACHE_ERROR_METRIC)
                 .description("Falhas de acesso ao Redis nas consultas de saldo")
                 .tag("operation", FIND_BALANCE_OPERATION)
+                .register(meterRegistry);
+
+        this.cacheFallbackCounter = Counter
+                .builder(CACHE_FALLBACK_METRIC)
+                .description(
+                        "Consultas redirecionadas ao PostgreSQL " +
+                                "devido a falhas no Redis"
+                )
+                .tag("operation", FIND_BALANCE_OPERATION)
+                .tag("reason", "redis_error")
                 .register(meterRegistry);
 
         this.invalidCacheValueCounter = Counter
@@ -92,6 +106,10 @@ public class BalanceMetrics {
 
     public void recordCacheError() {
         cacheErrorCounter.increment();
+    }
+
+    public void recordCacheFallback() {
+        cacheFallbackCounter.increment();
     }
 
     public void recordInvalidCacheValue() {
